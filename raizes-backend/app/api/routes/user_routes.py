@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 from app.api.schemas.user import UserCreate, UserResponse
 from app.domain.models.user import User
 from app.infrastructure.database.database import get_db
+from app.application.services.security_service import hash_password
 
 router = APIRouter(
     prefix="/users",
@@ -26,7 +27,7 @@ def create_user(user_data: UserCreate, db: Session = Depends(get_db)):
     user = User(
         name=user_data.name,
         email=user_data.email,
-        password=user_data.password,
+        password=hash_password(user_data.password)
     )
 
     db.add(user)

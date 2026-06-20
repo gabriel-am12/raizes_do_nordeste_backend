@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
+from app.api.deps.auth import get_current_user
 from app.api.schemas.payment import PaymentResponse
 from app.domain.models.order import Order
 from app.domain.models.payment import Payment
@@ -9,6 +10,7 @@ from app.infrastructure.database.database import get_db
 router = APIRouter(
     prefix="/payments",
     tags=["Payments"],
+    dependencies=[Depends(get_current_user)],
 )
 
 

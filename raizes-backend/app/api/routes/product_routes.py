@@ -1,6 +1,7 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
+from app.api.deps.auth import get_current_user, require_admin
 from app.api.schemas.product import ProductCreate, ProductResponse
 from app.domain.models.product import Product
 from app.infrastructure.database.database import get_db
@@ -8,6 +9,7 @@ from app.infrastructure.database.database import get_db
 router = APIRouter(
     prefix="/products",
     tags=["Products"],
+    dependencies=[Depends(get_current_user)],
 )
 
 
@@ -15,6 +17,7 @@ router = APIRouter(
 def create_product(
     product_data: ProductCreate,
     db: Session = Depends(get_db),
+    current_user=Depends(require_admin),
 ):
     product = Product(
         name=product_data.name,
@@ -34,20 +37,16 @@ def create_product(
 def list_products(db: Session = Depends(get_db)):
     return db.query(Product).all()
 
+
 @router.get("/{product_id}", response_model=ProductResponse)
 def get_product(
     product_id: int,
     db: Session = Depends(get_db),
 ):
-    product = db.query(Product).filter(
-        Product.id == product_id
-    ).first()
+    product = db.query(Product).filter(Product.id == product_id).first()
 
     if not product:
-        raise HTTPException(
-            status_code=404,
-            detail="Produto não encontrado.",
-        )
+        raise HTTPException(status_code=404, detail="Produto não encontrado.")
 
     return product
 
@@ -57,16 +56,12 @@ def update_product(
     product_id: int,
     product_data: ProductCreate,
     db: Session = Depends(get_db),
+    current_user=Depends(require_admin),
 ):
-    product = db.query(Product).filter(
-        Product.id == product_id
-    ).first()
+    product = db.query(Product).filter(Product.id == product_id).first()
 
     if not product:
-        raise HTTPException(
-            status_code=404,
-            detail="Produto não encontrado.",
-        )
+        raise HTTPException(status_code=404, detail="Produto não encontrado.")
 
     product.name = product_data.name
     product.description = product_data.description
@@ -83,16 +78,12 @@ def update_product(
 def disable_product(
     product_id: int,
     db: Session = Depends(get_db),
+    current_user=Depends(require_admin),
 ):
-    product = db.query(Product).filter(
-        Product.id == product_id
-    ).first()
+    product = db.query(Product).filter(Product.id == product_id).first()
 
     if not product:
-        raise HTTPException(
-            status_code=404,
-            detail="Produto não encontrado.",
-        )
+        raise HTTPException(status_code=404, detail="Produto não encontrado.")
 
     product.status = "INACTIVE"
 

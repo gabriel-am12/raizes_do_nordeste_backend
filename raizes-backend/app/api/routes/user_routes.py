@@ -27,7 +27,8 @@ def create_user(user_data: UserCreate, db: Session = Depends(get_db)):
     user = User(
         name=user_data.name,
         email=user_data.email,
-        password=hash_password(user_data.password)
+        password=hash_password(user_data.password),
+        role=user_data.role,
     )
 
     db.add(user)

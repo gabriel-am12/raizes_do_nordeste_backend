@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
+from app.api.deps.auth import require_admin
 from app.api.schemas.stock import (
     StockMovement,
     StockResponse,
@@ -12,6 +13,7 @@ from app.infrastructure.database.database import get_db
 router = APIRouter(
     prefix="/stock",
     tags=["Stock"],
+    dependencies=[Depends(require_admin)],
 )
 
 

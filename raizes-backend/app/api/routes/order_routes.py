@@ -3,6 +3,7 @@ from decimal import Decimal
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
+from app.api.deps.auth import get_current_user
 from app.api.schemas.order import OrderCreate, OrderResponse
 from app.domain.models.order import Order
 from app.domain.models.order_item import OrderItem
@@ -14,6 +15,7 @@ from app.infrastructure.database.database import get_db
 router = APIRouter(
     prefix="/orders",
     tags=["Orders"],
+    dependencies=[Depends(get_current_user)],
 )
 
 

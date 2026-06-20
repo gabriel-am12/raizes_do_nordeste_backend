@@ -1,9 +1,12 @@
 from pydantic import BaseModel, EmailStr
 
+
 class UserCreate(BaseModel):
     name: str
     email: EmailStr
     password: str
+    role: str = "CLIENT"
+
 
 class UserResponse(BaseModel):
     id: int

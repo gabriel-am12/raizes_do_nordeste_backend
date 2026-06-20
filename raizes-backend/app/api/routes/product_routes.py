@@ -34,3 +34,69 @@ def create_product(
 def list_products(db: Session = Depends(get_db)):
     return db.query(Product).all()
 
+@router.get("/{product_id}", response_model=ProductResponse)
+def get_product(
+    product_id: int,
+    db: Session = Depends(get_db),
+):
+    product = db.query(Product).filter(
+        Product.id == product_id
+    ).first()
+
+    if not product:
+        raise HTTPException(
+            status_code=404,
+            detail="Produto não encontrado.",
+        )
+
+    return product
+
+
+@router.put("/{product_id}", response_model=ProductResponse)
+def update_product(
+    product_id: int,
+    product_data: ProductCreate,
+    db: Session = Depends(get_db),
+):
+    product = db.query(Product).filter(
+        Product.id == product_id
+    ).first()
+
+    if not product:
+        raise HTTPException(
+            status_code=404,
+            detail="Produto não encontrado.",
+        )
+
+    product.name = product_data.name
+    product.description = product_data.description
+    product.price = product_data.price
+    product.category = product_data.category
+
+    db.commit()
+    db.refresh(product)
+
+    return product
+
+
+@router.delete("/{product_id}", response_model=ProductResponse)
+def disable_product(
+    product_id: int,
+    db: Session = Depends(get_db),
+):
+    product = db.query(Product).filter(
+        Product.id == product_id
+    ).first()
+
+    if not product:
+        raise HTTPException(
+            status_code=404,
+            detail="Produto não encontrado.",
+        )
+
+    product.status = "INACTIVE"
+
+    db.commit()
+    db.refresh(product)
+
+    return product

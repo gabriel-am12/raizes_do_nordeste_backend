@@ -11,6 +11,7 @@ class OrderItemCreate(BaseModel):
 
 class OrderCreate(BaseModel):
     client_id: int
+    unit_id: int
     channel: str
     items: List[OrderItemCreate]
 
@@ -28,6 +29,7 @@ class OrderItemResponse(BaseModel):
 class OrderResponse(BaseModel):
     id: int
     client_id: int
+    unit_id: int
     channel: str
     status: str
     total: Decimal
@@ -35,3 +37,6 @@ class OrderResponse(BaseModel):
 
     class Config:
         from_attributes = True
+
+class OrderStatusUpdate(BaseModel):
+    status: str

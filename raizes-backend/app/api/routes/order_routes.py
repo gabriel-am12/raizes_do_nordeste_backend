@@ -4,11 +4,16 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app.api.deps.auth import get_current_user
-from app.api.schemas.order import OrderCreate, OrderResponse
+from app.api.schemas.order import (
+    OrderCreate,
+    OrderResponse,
+    OrderStatusUpdate,
+)
 from app.domain.models.order import Order
 from app.domain.models.order_item import OrderItem
 from app.domain.models.product import Product
 from app.domain.models.stock import Stock
+from app.domain.models.unit import Unit
 from app.domain.models.user import User
 from app.infrastructure.database.database import get_db
 
@@ -32,6 +37,16 @@ def create_order(
         raise HTTPException(
             status_code=404,
             detail="Cliente não encontrado.",
+        )
+
+    unit = db.query(Unit).filter(
+        Unit.id == order_data.unit_id
+    ).first()
+
+    if not unit:
+        raise HTTPException(
+            status_code=404,
+            detail="Unidade não encontrada.",
         )
 
     if order_data.channel not in ["APP", "TOTEM", "BALCAO", "PICKUP", "WEB"]:
@@ -67,19 +82,20 @@ def create_order(
             )
 
         stock = db.query(Stock).filter(
-            Stock.product_id == item.product_id
+            Stock.product_id == item.product_id,
+            Stock.unit_id == order_data.unit_id,
         ).first()
 
         if not stock:
             raise HTTPException(
                 status_code=409,
-                detail=f"Produto {product.name} sem estoque cadastrado.",
+                detail=f"Produto {product.name} sem estoque nesta unidade.",
             )
 
         if stock.quantity < item.quantity:
             raise HTTPException(
                 status_code=409,
-                detail=f"Estoque insuficiente para {product.name}.",
+                detail=f"Estoque insuficiente para {product.name} nesta unidade.",
             )
 
         total += Decimal(product.price) * item.quantity
@@ -92,6 +108,7 @@ def create_order(
 
     order = Order(
         client_id=order_data.client_id,
+        unit_id=order_data.unit_id,
         channel=order_data.channel,
         total=total,
     )
@@ -122,5 +139,93 @@ def create_order(
 
 
 @router.get("/", response_model=list[OrderResponse])
-def list_orders(db: Session = Depends(get_db)):
-    return db.query(Order).all()
+def list_orders(
+    channel: str | None = None,
+    db: Session = Depends(get_db),
+):
+    query = db.query(Order)
+
+    if channel:
+        query = query.filter(Order.channel == channel)
+
+    return query.all()
+
+@router.patch("/{order_id}/status", response_model=OrderResponse)
+def update_order_status(
+    order_id: int,
+    status_data: OrderStatusUpdate,
+    db: Session = Depends(get_db),
+):
+    order = db.query(Order).filter(
+        Order.id == order_id
+    ).first()
+
+    if not order:
+        raise HTTPException(
+            status_code=404,
+            detail="Pedido não encontrado.",
+        )
+
+    allowed_status = [
+        "WAITING_PAYMENT",
+        "PAID",
+        "IN_PREPARATION",
+        "READY",
+        "DELIVERED",
+        "CANCELED",
+        "PAYMENT_REFUSED",
+    ]
+
+    if status_data.status not in allowed_status:
+        raise HTTPException(
+            status_code=422,
+            detail="Status do pedido inválido.",
+        )
+
+    if order.status == "DELIVERED":
+        raise HTTPException(
+            status_code=409,
+            detail="Pedido entregue não pode ser alterado.",
+        )
+
+    if order.status == "CANCELED":
+        raise HTTPException(
+            status_code=409,
+            detail="Pedido cancelado não pode ser alterado.",
+        )
+
+    order.status = status_data.status
+
+    db.commit()
+    db.refresh(order)
+
+    return order
+
+
+@router.patch("/{order_id}/cancel", response_model=OrderResponse)
+def cancel_order(
+    order_id: int,
+    db: Session = Depends(get_db),
+):
+    order = db.query(Order).filter(
+        Order.id == order_id
+    ).first()
+
+    if not order:
+        raise HTTPException(
+            status_code=404,
+            detail="Pedido não encontrado.",
+        )
+
+    if order.status in ["DELIVERED", "CANCELED"]:
+        raise HTTPException(
+            status_code=409,
+            detail="Este pedido não pode ser cancelado.",
+        )
+
+    order.status = "CANCELED"
+
+    db.commit()
+    db.refresh(order)
+
+    return order

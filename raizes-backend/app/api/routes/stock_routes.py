@@ -2,12 +2,10 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app.api.deps.auth import require_admin
-from app.api.schemas.stock import (
-    StockMovement,
-    StockResponse,
-)
+from app.api.schemas.stock import StockMovement, StockResponse
 from app.domain.models.product import Product
 from app.domain.models.stock import Stock
+from app.domain.models.unit import Unit
 from app.infrastructure.database.database import get_db
 
 router = APIRouter(
@@ -32,18 +30,28 @@ def stock_entry(
             detail="Produto não encontrado.",
         )
 
+    unit = db.query(Unit).filter(
+        Unit.id == movement.unit_id
+    ).first()
+
+    if not unit:
+        raise HTTPException(
+            status_code=404,
+            detail="Unidade não encontrada.",
+        )
+
     stock = db.query(Stock).filter(
-        Stock.product_id == movement.product_id
+        Stock.product_id == movement.product_id,
+        Stock.unit_id == movement.unit_id,
     ).first()
 
     if not stock:
         stock = Stock(
             product_id=movement.product_id,
+            unit_id=movement.unit_id,
             quantity=movement.quantity,
         )
-
         db.add(stock)
-
     else:
         stock.quantity += movement.quantity
 
@@ -59,18 +67,19 @@ def stock_output(
     db: Session = Depends(get_db),
 ):
     stock = db.query(Stock).filter(
-        Stock.product_id == movement.product_id
+        Stock.product_id == movement.product_id,
+        Stock.unit_id == movement.unit_id,
     ).first()
 
     if not stock:
         raise HTTPException(
             status_code=404,
-            detail="Estoque não encontrado.",
+            detail="Estoque não encontrado para essa unidade.",
         )
 
     if stock.quantity < movement.quantity:
         raise HTTPException(
-            status_code=400,
+            status_code=409,
             detail="Quantidade insuficiente em estoque.",
         )
 

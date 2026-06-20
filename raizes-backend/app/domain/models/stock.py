@@ -15,7 +15,12 @@ class Stock(Base):
         Integer,
         ForeignKey("products.id"),
         nullable=False,
-        unique=True,
+    )
+
+    unit_id = Column(
+        Integer,
+        ForeignKey("units.id"),
+        nullable=False,
     )
 
     quantity = Column(Integer, nullable=False, default=0)
@@ -28,3 +33,4 @@ class Stock(Base):
     )
 
     product = relationship("Product")
+    unit = relationship("Unit")

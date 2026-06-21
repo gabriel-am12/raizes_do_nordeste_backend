@@ -251,6 +251,44 @@ GET /stock/
 
 Depois da criação do pedido, a quantidade do produto no estoque da unidade deve ser reduzida.
 
+---
+
+# Coleção Postman e Plano de Testes
+
+A coleção Postman utilizada para validação da API está disponível em:
+
+```text
+docs/postman/raizes-do-nordeste-api.postman_collection.json
+```
+
+Para reproduzir os testes, recomenda-se executar as requisições na ordem abaixo.
+
+## Variáveis da Collection
+
+A collection utiliza as seguintes variáveis:
+
+```text
+base_url
+admin_token
+client_token
+```
+
+Exemplo:
+
+```text
+base_url = http://127.0.0.1:8000
+```
+
+Os tokens são preenchidos automaticamente após a execução das requisições de login.
+
+---
+
+## Ordem de Execução dos Testes
+
+Os testes estão marcados em ordem de execução do T01 -> T20, eles devem ser feitos sequencialmente.
+
+---
+
 ## Perfis de acesso
 
 ### ADMIN
